@@ -6,7 +6,7 @@ import com.avery.abatchcmd.core.CommandPipeline;
 import com.avery.abatchcmd.core.PipelineResult;
 import com.avery.abatchcmd.core.PresetEntry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -203,10 +203,10 @@ public class BatchCommandScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, 6, 0xFFFFFF);
+        graphics.centeredText(this.font, this.title, this.width / 2, 6, 0xFFFFFFFF);
 
         int usableWidth = this.width - MARGIN * 2;
         int leftWidth = Math.max(160, (usableWidth - GAP) / 2);
@@ -217,7 +217,7 @@ public class BatchCommandScreen extends Screen {
 
         // 右側預覽面板底框
         graphics.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0x90000000);
-        graphics.renderOutline(previewX, previewY, previewW, previewH, 0xFF666666);
+        graphics.outline(previewX, previewY, previewW, previewH, 0xFF666666);
 
         Component header = Component.translatable(
             "abatchcmd.label.preview",
@@ -225,23 +225,23 @@ public class BatchCommandScreen extends Screen {
             this.currentPreview.skippedLines(),
             this.currentPreview.splitAdded()
         );
-        graphics.drawString(this.font, header, previewX + 6, previewY + 6, 0xFFFFAA, false);
+        graphics.text(this.font, header, previewX + 6, previewY + 6, 0xFFFFFFAA, false);
 
         List<String> cmds = this.currentPreview.commands();
         int lineY = previewY + 20;
         int maxLines = Math.max(1, (previewH - 24) / 11);
         for (int i = 0; i < Math.min(cmds.size(), maxLines); i++) {
             String display = this.font.plainSubstrByWidth((i + 1) + ". /" + cmds.get(i), previewW - 12);
-            graphics.drawString(this.font, display, previewX + 6, lineY, 0xE0E0E0, false);
+            graphics.text(this.font, display, previewX + 6, lineY, 0xFFE0E0E0, false);
             lineY += 11;
         }
         if (cmds.size() > maxLines) {
-            graphics.drawString(
+            graphics.text(
                 this.font,
                 "... +" + (cmds.size() - maxLines) + " more",
                 previewX + 6,
                 lineY,
-                0xAAAAAA,
+                0xFFAAAAAA,
                 false
             );
         }
@@ -249,7 +249,7 @@ public class BatchCommandScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(this.parent);
+        Minecraft.getInstance().gui.setScreen(this.parent);
     }
 
     private void pasteFromClipboard() {
