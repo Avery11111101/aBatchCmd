@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "abatchcmd",
+  "version": "${version}",
+  "name": "aBatchCmd",
+  "description": "在 Minecraft 客戶端批次貼上、過濾、拆分與依序執行多行 AI 指令的 Fabric 工具模組。",
+  "authors": [
+    "Avery"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.avery.abatchcmd.ABatchCmdClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${mc_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

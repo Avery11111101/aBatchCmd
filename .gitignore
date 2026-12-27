@@ -1,0 +1,21 @@
+# Gradle / IDE / Build
+.gradle/
+build/
+run/
+out/
+dist/
+*.class
+*.log
+*.iml
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# AI 記憶庫（不推送至遠端）
+README.AI.md
