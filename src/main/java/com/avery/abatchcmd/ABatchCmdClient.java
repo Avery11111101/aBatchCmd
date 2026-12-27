@@ -1,5 +1,6 @@
 package com.avery.abatchcmd;
 
+import com.avery.abatchcmd.compat.ScreenCompat;
 import com.avery.abatchcmd.core.BatchConfig;
 import com.avery.abatchcmd.core.BatchExecutionQueue;
 import com.avery.abatchcmd.core.PresetStore;
@@ -89,7 +90,7 @@ public class ABatchCmdClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommands.literal("batch").executes(ctx -> {
                 Minecraft client = Minecraft.getInstance();
-                client.execute(() -> client.gui.setScreen(new BatchCommandScreen(null, "")));
+                client.execute(() -> ScreenCompat.setScreen(client, new BatchCommandScreen(null, "")));
                 return 1;
             }))
         );
@@ -142,7 +143,7 @@ public class ABatchCmdClient implements ClientModInitializer {
                 Component.translatable("abatchcmd.button.open"),
                 button -> {
                     String initial = extractChatInput(screen);
-                    client.gui.setScreen(new BatchCommandScreen(null, initial));
+                    ScreenCompat.setScreen(client, new BatchCommandScreen(null, initial));
                 }
             ).bounds(btnX, btnY, btnWidth, btnHeight).build();
 
@@ -156,7 +157,7 @@ public class ABatchCmdClient implements ClientModInitializer {
                 if (keyEvent.key() == InputConstants.KEY_V && keyEvent.hasControlDown()) {
                     String clipboard = client.keyboardHandler.getClipboard();
                     if (clipboard != null && (clipboard.indexOf('\n') >= 0 || clipboard.indexOf('\r') >= 0)) {
-                        client.gui.setScreen(new BatchCommandScreen(null, clipboard));
+                        ScreenCompat.setScreen(client, new BatchCommandScreen(null, clipboard));
                         return false;
                     }
                 }

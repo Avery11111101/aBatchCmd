@@ -1,6 +1,7 @@
 package com.avery.abatchcmd.ui;
 
 import com.avery.abatchcmd.ABatchCmdClient;
+import com.avery.abatchcmd.compat.ScreenCompat;
 import com.avery.abatchcmd.core.BatchConfig;
 import com.avery.abatchcmd.core.CommandPipeline;
 import com.avery.abatchcmd.core.PipelineResult;
@@ -18,7 +19,7 @@ import java.util.List;
 /**
  * 批次多行指令編輯、預覽、範本管理與執行畫面。
  */
-public class BatchCommandScreen extends Screen {
+public class BatchCommandScreen extends BatchCommandScreenBase {
     private static final int MARGIN = 12;
     private static final int GAP = 8;
 
@@ -203,9 +204,7 @@ public class BatchCommandScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-
+    protected void renderBatchOverlay(GuiGraphicsExtractor graphics) {
         graphics.centeredText(this.font, this.title, this.width / 2, 6, 0xFFFFFFFF);
 
         int usableWidth = this.width - MARGIN * 2;
@@ -249,7 +248,7 @@ public class BatchCommandScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().gui.setScreen(this.parent);
+        ScreenCompat.setScreen(Minecraft.getInstance(), this.parent);
     }
 
     private void pasteFromClipboard() {
