@@ -216,7 +216,6 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
             Component.translatable("abatchcmd.label.repeat_count")
         );
         this.repeatCountBox.setMaxLength(5);
-        this.repeatCountBox.setFilter(text -> text.isEmpty() || text.chars().allMatch(Character::isDigit));
         this.repeatCountBox.setValue(String.valueOf(cfg.getRepeatCount()));
         this.repeatCountBox.setHint(Component.translatable("abatchcmd.label.repeat_count"));
         this.repeatCountBox.setEditable(!this.infiniteLoop);
