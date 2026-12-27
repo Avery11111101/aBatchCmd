@@ -9,6 +9,21 @@ base {
     archivesName = project.archives_base_name
 }
 
+// 依 Minecraft 次版本切換極簡 API 相容層（避免 26.1 / 26.2~26.3 / 26.4+ 簽章差異）
+def mcParts = project.mc_version.tokenize('.').collect { it.toInteger() }
+def mcMinor = mcParts.size() > 1 ? mcParts[1] : 0
+def screenCompatDir = mcMinor <= 1 ? 'mc26_1' : 'mc26_2_plus'
+def renderCompatDir = mcMinor >= 4 ? 'mc26_4_plus' : 'mc26_1_to_3'
+
+sourceSets {
+    main {
+        java {
+            srcDir "src/compat/${screenCompatDir}/java"
+            srcDir "src/compat/${renderCompatDir}/java"
+        }
+    }
+}
+
 repositories {
     mavenCentral()
     maven {
