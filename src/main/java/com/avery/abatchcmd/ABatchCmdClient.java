@@ -58,41 +58,82 @@ public class ABatchCmdClient implements ClientModInitializer {
     }
 
     /**
-     * 啟動批次指令執行佇列。
+     * 啟動批次指令執行佇列（單次執行）。
      */
     public static void startBatch(List<String> commands) {
+        startBatch(commands, 1, false);
+    }
+
+    /**
+     * 啟動批次指令執行佇列，支援指定重複次數或無限迴圈模式。
+     */
+    public static void startBatch(List<String> commands, int repeatCount, boolean infinite) {
         Minecraft client = Minecraft.getInstance();
         if (commands == null || commands.isEmpty()) {
             showActionBar(client, Component.translatable("abatchcmd.status.empty"));
             return;
         }
-        EXECUTION_QUEUE.enqueue(commands, config.getDelayTicks());
-        showActionBar(
-            client,
-            Component.translatable("abatchcmd.status.running", 0, EXECUTION_QUEUE.getTotal())
-        );
+        EXECUTION_QUEUE.enqueue(commands, config.getDelayTicks(), repeatCount, infinite);
+        if (EXECUTION_QUEUE.isInfinite()) {
+            showActionBar(
+                client,
+                Component.translatable("abatchcmd.status.running_infinite", 1, 0)
+            );
+        } else {
+            showActionBar(
+                client,
+                Component.translatable("abatchcmd.status.running", 0, EXECUTION_QUEUE.getTotal())
+            );
+        }
     }
 
     /**
      * 取消目前執行中的佇列並提示進度。
      */
     public static void cancelBatch() {
+        cancelBatch(false);
+    }
+
+    /**
+     * 取消目前執行中的佇列；若由指令觸發且無任務執行時可提示使用者。
+     */
+    public static void cancelBatch(boolean notifyIfIdle) {
+        Minecraft client = Minecraft.getInstance();
         if (!EXECUTION_QUEUE.isRunning()) {
+            if (notifyIfIdle) {
+                showActionBar(client, Component.translatable("abatchcmd.status.not_running"));
+            }
             return;
         }
         int sent = EXECUTION_QUEUE.getSent();
-        int total = EXECUTION_QUEUE.getTotal();
-        EXECUTION_QUEUE.cancel();
-        showActionBar(Minecraft.getInstance(), Component.translatable("abatchcmd.status.cancelled", sent, total));
+        if (EXECUTION_QUEUE.isInfinite()) {
+            int round = EXECUTION_QUEUE.getCurrentRound();
+            EXECUTION_QUEUE.cancel();
+            showActionBar(client, Component.translatable("abatchcmd.status.cancelled_infinite", round, sent));
+        } else {
+            int total = EXECUTION_QUEUE.getTotal();
+            EXECUTION_QUEUE.cancel();
+            showActionBar(client, Component.translatable("abatchcmd.status.cancelled", sent, total));
+        }
     }
 
     private void registerClientCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommands.literal("batch").executes(ctx -> {
-                Minecraft client = Minecraft.getInstance();
-                client.execute(() -> ScreenCompat.setScreen(client, new BatchCommandScreen(null, "")));
-                return 1;
-            }))
+            dispatcher.register(ClientCommands.literal("batch")
+                .executes(ctx -> {
+                    Minecraft client = Minecraft.getInstance();
+                    client.execute(() -> ScreenCompat.setScreen(client, new BatchCommandScreen(null, "")));
+                    return 1;
+                })
+                .then(ClientCommands.literal("stop").executes(ctx -> {
+                    cancelBatch(true);
+                    return 1;
+                }))
+                .then(ClientCommands.literal("cancel").executes(ctx -> {
+                    cancelBatch(true);
+                    return 1;
+                }))
+            )
         );
     }
 
@@ -110,14 +151,25 @@ public class ABatchCmdClient implements ClientModInitializer {
             boolean dispatched = EXECUTION_QUEUE.tick(cmd -> client.getConnection().sendCommand(cmd));
             if (dispatched) {
                 if (EXECUTION_QUEUE.isRunning()) {
-                    showActionBar(
-                        client,
-                        Component.translatable(
-                            "abatchcmd.status.running",
-                            EXECUTION_QUEUE.getSent(),
-                            EXECUTION_QUEUE.getTotal()
-                        )
-                    );
+                    if (EXECUTION_QUEUE.isInfinite()) {
+                        showActionBar(
+                            client,
+                            Component.translatable(
+                                "abatchcmd.status.running_infinite",
+                                EXECUTION_QUEUE.getCurrentRound(),
+                                EXECUTION_QUEUE.getSent()
+                            )
+                        );
+                    } else {
+                        showActionBar(
+                            client,
+                            Component.translatable(
+                                "abatchcmd.status.running",
+                                EXECUTION_QUEUE.getSent(),
+                                EXECUTION_QUEUE.getTotal()
+                            )
+                        );
+                    }
                 } else {
                     showActionBar(
                         client,

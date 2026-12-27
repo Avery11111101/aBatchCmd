@@ -26,16 +26,19 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
     private final Screen parent;
     private String draftText;
     private int selectedPresetIndex = 0;
+    private boolean infiniteLoop = false;
     private PipelineResult currentPreview = new PipelineResult(List.of(), 0, 0, 0);
 
     private MultiLineEditBox inputBox;
     private EditBox presetNameBox;
+    private EditBox repeatCountBox;
     private Button splitToggleBtn;
     private Button filterToggleBtn;
     private Button pasteToggleBtn;
     private Button delayBtn;
     private Button limitBtn;
     private Button loadPresetBtn;
+    private Button loopModeBtn;
 
     public BatchCommandScreen(Screen parent, String initialText) {
         super(Component.translatable("abatchcmd.screen.title"));
@@ -155,6 +158,7 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
                     case 2 -> 4;
                     case 4 -> 8;
                     case 8 -> 12;
+                    case 12 -> 20;
                     default -> 0;
                 };
                 cfg.setDelayTicks(next);
@@ -179,26 +183,55 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
             }
         ).bounds(MARGIN + 344, settingsY, 68, 20).build());
 
-        // 最底列：執行 / 取消 / 關閉
+        // 最底列：執行 / 循環模式 / 次數 / 取消 / 關閉
         int actionY = this.height - 30;
         this.addRenderableWidget(Button.builder(
             Component.translatable("abatchcmd.button.execute"),
             btn -> {
                 refreshPreview();
-                ABatchCmdClient.startBatch(this.currentPreview.commands());
+                int repeatCount = parseRepeatCount();
+                cfg.setRepeatCount(repeatCount);
+                ABatchCmdClient.saveConfig();
+                ABatchCmdClient.startBatch(this.currentPreview.commands(), repeatCount, this.infiniteLoop);
                 onClose();
             }
-        ).bounds(MARGIN, actionY, 100, 20).build());
+        ).bounds(MARGIN, actionY, 68, 20).build());
+
+        this.loopModeBtn = this.addRenderableWidget(Button.builder(
+            loopModeLabel(),
+            btn -> {
+                this.infiniteLoop = !this.infiniteLoop;
+                btn.setMessage(loopModeLabel());
+                this.repeatCountBox.setEditable(!this.infiniteLoop);
+                this.repeatCountBox.active = !this.infiniteLoop;
+            }
+        ).bounds(MARGIN + 72, actionY, 58, 20).build());
+
+        this.repeatCountBox = new EditBox(
+            this.font,
+            MARGIN + 134,
+            actionY,
+            46,
+            20,
+            Component.translatable("abatchcmd.label.repeat_count")
+        );
+        this.repeatCountBox.setMaxLength(5);
+        this.repeatCountBox.setFilter(text -> text.isEmpty() || text.chars().allMatch(Character::isDigit));
+        this.repeatCountBox.setValue(String.valueOf(cfg.getRepeatCount()));
+        this.repeatCountBox.setHint(Component.translatable("abatchcmd.label.repeat_count"));
+        this.repeatCountBox.setEditable(!this.infiniteLoop);
+        this.repeatCountBox.active = !this.infiniteLoop;
+        this.addRenderableWidget(this.repeatCountBox);
 
         this.addRenderableWidget(Button.builder(
             Component.translatable("abatchcmd.button.cancel"),
             btn -> ABatchCmdClient.cancelBatch()
-        ).bounds(MARGIN + 106, actionY, 84, 20).build());
+        ).bounds(MARGIN + 186, actionY, 64, 20).build());
 
         this.addRenderableWidget(Button.builder(
             Component.translatable("abatchcmd.button.close"),
             btn -> onClose()
-        ).bounds(this.width - MARGIN - 72, actionY, 72, 20).build());
+        ).bounds(this.width - MARGIN - 56, actionY, 56, 20).build());
 
         refreshPreview();
     }
@@ -218,12 +251,33 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
         graphics.fill(previewX, previewY, previewX + previewW, previewY + previewH, 0x90000000);
         graphics.outline(previewX, previewY, previewW, previewH, 0xFF666666);
 
-        Component header = Component.translatable(
-            "abatchcmd.label.preview",
-            this.currentPreview.commands().size(),
-            this.currentPreview.skippedLines(),
-            this.currentPreview.splitAdded()
-        );
+        int cmdCount = this.currentPreview.commands().size();
+        int repeatCount = parseRepeatCount();
+        Component header;
+        if (this.infiniteLoop) {
+            header = Component.translatable(
+                "abatchcmd.label.preview_infinite",
+                cmdCount,
+                this.currentPreview.skippedLines(),
+                this.currentPreview.splitAdded()
+            );
+        } else if (repeatCount > 1) {
+            header = Component.translatable(
+                "abatchcmd.label.preview_repeat",
+                cmdCount,
+                repeatCount,
+                cmdCount * (long) repeatCount,
+                this.currentPreview.skippedLines(),
+                this.currentPreview.splitAdded()
+            );
+        } else {
+            header = Component.translatable(
+                "abatchcmd.label.preview",
+                cmdCount,
+                this.currentPreview.skippedLines(),
+                this.currentPreview.splitAdded()
+            );
+        }
         graphics.text(this.font, header, previewX + 6, previewY + 6, 0xFFFFFFAA, false);
 
         List<String> cmds = this.currentPreview.commands();
@@ -327,5 +381,24 @@ public class BatchCommandScreen extends BatchCommandScreenBase {
 
     private Component toggleLabel(String key, boolean enabled) {
         return Component.translatable(key).append(enabled ? ": ✓" : ": ✕");
+    }
+
+    private Component loopModeLabel() {
+        return Component.translatable(this.infiniteLoop ? "abatchcmd.button.loop_infinite" : "abatchcmd.button.loop_count");
+    }
+
+    private int parseRepeatCount() {
+        if (this.repeatCountBox == null) {
+            return ABatchCmdClient.getConfig().getRepeatCount();
+        }
+        String raw = this.repeatCountBox.getValue().trim();
+        if (raw.isEmpty()) {
+            return 1;
+        }
+        try {
+            return Math.max(1, Math.min(99999, Integer.parseInt(raw)));
+        } catch (NumberFormatException ignored) {
+            return 1;
+        }
     }
 }

@@ -12,6 +12,7 @@ public class BatchConfig {
     private int giveStackLimit = 64;
     private boolean filterMarkdown = true;
     private boolean interceptMultilinePaste = true;
+    private int repeatCount = 1;
     private List<PresetEntry> presets = new ArrayList<>();
 
     public int getDelayTicks() {
@@ -54,6 +55,14 @@ public class BatchConfig {
         this.interceptMultilinePaste = interceptMultilinePaste;
     }
 
+    public int getRepeatCount() {
+        return repeatCount;
+    }
+
+    public void setRepeatCount(int repeatCount) {
+        this.repeatCount = Math.max(1, Math.min(99999, repeatCount));
+    }
+
     public List<PresetEntry> getPresets() {
         if (presets == null) {
             presets = new ArrayList<>();
@@ -71,6 +80,7 @@ public class BatchConfig {
     public void sanitize() {
         setDelayTicks(delayTicks);
         setGiveStackLimit(giveStackLimit);
+        setRepeatCount(repeatCount);
         if (presets == null) {
             presets = new ArrayList<>();
         }
