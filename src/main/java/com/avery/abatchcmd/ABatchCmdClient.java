@@ -4,8 +4,9 @@ import com.avery.abatchcmd.core.BatchConfig;
 import com.avery.abatchcmd.core.BatchExecutionQueue;
 import com.avery.abatchcmd.core.PresetStore;
 import com.avery.abatchcmd.ui.BatchCommandScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -87,9 +87,9 @@ public class ABatchCmdClient implements ClientModInitializer {
 
     private void registerClientCommand() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
-            dispatcher.register(ClientCommandManager.literal("batch").executes(ctx -> {
+            dispatcher.register(ClientCommands.literal("batch").executes(ctx -> {
                 Minecraft client = Minecraft.getInstance();
-                client.execute(() -> client.setScreen(new BatchCommandScreen(null, "")));
+                client.execute(() -> client.gui.setScreen(new BatchCommandScreen(null, "")));
                 return 1;
             }))
         );
@@ -142,21 +142,21 @@ public class ABatchCmdClient implements ClientModInitializer {
                 Component.translatable("abatchcmd.button.open"),
                 button -> {
                     String initial = extractChatInput(screen);
-                    client.setScreen(new BatchCommandScreen(null, initial));
+                    client.gui.setScreen(new BatchCommandScreen(null, initial));
                 }
             ).bounds(btnX, btnY, btnWidth, btnHeight).build();
 
-            Screens.getButtons(screen).add(openButton);
+            Screens.getWidgets(screen).add(openButton);
 
             // 攔截聊天框貼上多行內容，自動開啟批次視窗
             ScreenKeyboardEvents.allowKeyPress(screen).register((s, keyEvent) -> {
                 if (!config.isInterceptMultilinePaste()) {
                     return true;
                 }
-                if (keyEvent.key() == GLFW.GLFW_KEY_V && keyEvent.hasControlDown()) {
+                if (keyEvent.key() == InputConstants.KEY_V && keyEvent.hasControlDown()) {
                     String clipboard = client.keyboardHandler.getClipboard();
                     if (clipboard != null && (clipboard.indexOf('\n') >= 0 || clipboard.indexOf('\r') >= 0)) {
-                        client.setScreen(new BatchCommandScreen(null, clipboard));
+                        client.gui.setScreen(new BatchCommandScreen(null, clipboard));
                         return false;
                     }
                 }
@@ -174,7 +174,7 @@ public class ABatchCmdClient implements ClientModInitializer {
 
     private static void showActionBar(Minecraft client, Component message) {
         if (client.player != null) {
-            client.player.displayClientMessage(message, true);
+            client.player.sendOverlayMessage(message);
         }
     }
 }
